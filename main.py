@@ -27,6 +27,10 @@ def root():
 def health_check():
     return {"status": "ok", "message": "API is healthy and CI/CD Pipeline is working perfectly! 🚀"}
 
+@app.get("/info")
+def info():
+    return {"feature": "Multi-Environment CI/CD", "version": "2.0", "status": "Deployed via PR from dev branch to main!"}
+
 @app.post("/tasks/", response_model=schemas.Task)
 def create_task(task: schemas.TaskCreate, db: Session = Depends(get_db)):
     db_task = models.Task(title=task.title, description=task.description, completed=task.completed)
