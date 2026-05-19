@@ -39,7 +39,7 @@ stages:
 - stage: DeployDEV
   displayName: 'Deploy to DEV Environment'
   dependsOn: Build
-  condition: succeeded()
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/dev'))
   jobs:
   - job: DeployDEV
     displayName: 'Deploy to DEV Namespace'
