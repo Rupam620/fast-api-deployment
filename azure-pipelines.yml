@@ -53,6 +53,7 @@ stages:
         inlineScript: |
           az aks get-credentials --resource-group $(resourceGroup) --name $(aksCluster) --overwrite-existing
           sed -i "s/DNS_ENV/dev/g" k8s/fastapi.yaml
+          kubectl apply -f k8s/akv-provider.yaml -n dev
           kubectl apply -f k8s/postgres.yaml -n dev
           kubectl apply -f k8s/fastapi.yaml -n dev
           kubectl rollout restart deployment fastapi-deployment -n dev
@@ -74,6 +75,7 @@ stages:
         inlineScript: |
           az aks get-credentials --resource-group $(resourceGroup) --name $(aksCluster) --overwrite-existing
           sed -i "s/DNS_ENV/uat/g" k8s/fastapi.yaml
+          kubectl apply -f k8s/akv-provider.yaml -n uat
           kubectl apply -f k8s/postgres.yaml -n uat
           kubectl apply -f k8s/fastapi.yaml -n uat
           kubectl rollout restart deployment fastapi-deployment -n uat
