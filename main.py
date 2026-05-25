@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, Depends, HTTPException # pyrefly: ignore [missing-import]
 from sqlalchemy.orm import Session
 from typing import List
@@ -29,7 +30,13 @@ def health_check():
 
 @app.get("/info")
 def info():
-    return {"feature": "Multi-Environment CI/CD", "version": "2.0", "status": "Deployed via PR from dev branch to main!"}
+    api_key = os.getenv("API_KEY", "Key not found in environment!")
+    return {
+        "feature": "Multi-Environment CI/CD with Azure Key Vault", 
+        "version": "2.0", 
+        "status": "Deployed via PR from dev branch to main!",
+        "api_key": api_key
+    }
 
 @app.post("/tasks/", response_model=schemas.Task)
 def create_task(task: schemas.TaskCreate, db: Session = Depends(get_db)):

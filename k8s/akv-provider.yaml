@@ -10,6 +10,8 @@ spec:
     data:
     - objectName: DatabaseUrl
       key: DATABASE_URL
+    - objectName: api-key
+      key: API_KEY
   parameters:
     usePodIdentity: "false"
     useVMManagedIdentity: "true"
@@ -19,6 +21,10 @@ spec:
       array:
         - |
           objectName: DatabaseUrl
+          objectType: secret
+          objectVersion: ""
+        - |
+          objectName: api-key
           objectType: secret
           objectVersion: ""
     tenantId: "ea9b7092-a1dd-46f1-827f-680a29e04e85"
