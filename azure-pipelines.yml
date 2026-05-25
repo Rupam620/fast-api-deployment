@@ -35,6 +35,10 @@ stages:
           az acr login --name $(acrName)
           docker build -t $(acrName).azurecr.io/$(imageRepository):$(tag) .
           docker push $(acrName).azurecr.io/$(imageRepository):$(tag)
+          
+          # Also tag and push as latest
+          docker tag $(acrName).azurecr.io/$(imageRepository):$(tag) $(acrName).azurecr.io/$(imageRepository):latest
+          docker push $(acrName).azurecr.io/$(imageRepository):latest
 
 - stage: DeployDEV
   displayName: 'Deploy to DEV Environment'
