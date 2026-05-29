@@ -2,17 +2,17 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: fastapi-ingress
-  namespace: dev # Ingress must be in the same namespace as the Service
+  namespace: INGRESS_ENV # Will be replaced by the pipeline
   annotations:
-    # This annotation tells NGINX to rewrite the URL path
-    nginx.ingress.kubernetes.io/rewrite-target: /
+    # This annotation tells NGINX to rewrite the URL path (removes /dev or /uat before hitting FastAPI)
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
 spec:
   ingressClassName: nginx
   rules:
     - http:
         paths:
-          - path: /
-            pathType: Prefix
+          - path: /INGRESS_ENV(/|$)(.*) # e.g. /dev/info goes to /info
+            pathType: ImplementationSpecific
             backend:
               service:
                 name: fastapi-service # The name of our FastAPI service
