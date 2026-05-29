@@ -48,7 +48,7 @@ metadata:
   annotations:
     service.beta.kubernetes.io/azure-dns-label-name: "rupam-fastapi-DNS_ENV"
 spec:
-  type: LoadBalancer # Exposes the service to our localhost port 8000
+  type: ClusterIP # Changed from LoadBalancer to save costs! Only NGINX will face the internet now.
   selector:
     app: fastapi
   ports:
