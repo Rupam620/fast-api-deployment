@@ -1,0 +1,101 @@
+# ==========================================
+# ১. LOG CLEANUP CRONJOB (প্রতিদিন রাত ১২টায়)
+# ==========================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: log-cleanup-script
+  namespace: dev
+data:
+  cleanup_old_logs.py: |
+    import os, time
+    LOG_DIR = "/app/logs"
+    DAYS_OLD = 7
+    if not os.path.exists(LOG_DIR): os.makedirs(LOG_DIR)
+    cutoff_time = time.time() - (DAYS_OLD * 86400)
+    for f in os.listdir(LOG_DIR):
+        p = os.path.join(LOG_DIR, f)
+        if os.path.isfile(p) and os.path.getmtime(p) < cutoff_time:
+            os.remove(p)
+            print(f"✅ Deleted old log: {f}")
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: log-cleanup-job
+  namespace: dev
+spec:
+  schedule: "0 0 * * *" # প্রতিদিন রাত ১২টা
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: log-cleaner
+            image: python:3.11-slim
+            command: ["python", "/scripts/cleanup_old_logs.py"]
+            volumeMounts:
+            - name: script-vol
+              mountPath: /scripts
+            - name: app-logs-vol # (আসল ওয়েবসাইটে এই ভলিউমটি FastAPI অ্যাপের সাথে শেয়ার করা থাকে)
+              mountPath: /app/logs
+          restartPolicy: OnFailure
+          volumes:
+          - name: script-vol
+            configMap:
+              name: log-cleanup-script
+          - name: app-logs-vol
+            emptyDir: {}
+
+---
+# ==========================================
+# ২. DATABASE BACKUP CRONJOB (প্রতিদিন ভোর ৩টায়)
+# ==========================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-backup-script
+  namespace: dev
+data:
+  db_backup.py: |
+    import subprocess, os
+    from datetime import datetime
+    BACKUP_DIR = "/backups"
+    if not os.path.exists(BACKUP_DIR): os.makedirs(BACKUP_DIR)
+    timestamp = datetime.now().strftime("%Y-%m-%d")
+    backup_file = f"{BACKUP_DIR}/backup_{timestamp}.sql"
+    
+    try:
+        # असली কমান্ড: pg_dump -h db -U postgres -d task_db > backup.sql
+        subprocess.run(f"echo 'Dummy Backup Data' > {backup_file}", shell=True, check=True)
+        print(f"✅ Backup saved: {backup_file}")
+    except Exception as e:
+        print(f"❌ Backup failed: {e}")
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup-job
+  namespace: dev
+spec:
+  schedule: "0 3 * * *" # প্রতিদিন ভোর ৩টা
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: db-backup
+            image: postgres:15-alpine # (Backups এর জন্য PostgreSQL ইমেজ ব্যবহার করা ভালো কারণ এতে pg_dump থাকে)
+            command: ["python3", "/scripts/db_backup.py"]
+            volumeMounts:
+            - name: script-vol
+              mountPath: /scripts
+            - name: backup-storage-vol # (আসল সার্ভারে এটি একটি Azure Disk বা Blob Storage হবে)
+              mountPath: /backups
+          restartPolicy: OnFailure
+          volumes:
+          - name: script-vol
+            configMap:
+              name: db-backup-script
+          - name: backup-storage-vol
+            emptyDir: {}
