@@ -3,6 +3,15 @@ from fastapi import FastAPI, Depends, HTTPException # pyrefly: ignore [missing-i
 from sqlalchemy.orm import Session
 from typing import List
 
+# --- Azure Application Insights (APM) ---
+from azure.monitor.opentelemetry import configure_azure_monitor
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+# এখানে আমরা Connection String টি বসাচ্ছি
+configure_azure_monitor(
+    connection_string="InstrumentationKey=0f7474fc-7c34-494c-bfae-07636574c4d2;IngestionEndpoint=https://eastus-8.in.applicationinsights.azure.com/;LiveEndpoint=https://eastus.livediagnostics.monitor.azure.com/;ApplicationId=d6a79a75-2ae4-4dc9-aaa6-afcb272d9094",
+)
+
 import models
 import schemas
 from database import SessionLocal, engine
@@ -11,6 +20,9 @@ from database import SessionLocal, engine
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Task Management API")
+
+# FastAPI কে Application Insights এর সাথে কানেক্ট করে দেওয়া
+FastAPIInstrumentor.instrument_app(app)
 
 # Dependency to get DB session
 def get_db():
