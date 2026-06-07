@@ -12,6 +12,14 @@ spec:
       key: DATABASE_URL
     - objectName: api-key
       key: API_KEY
+    - objectName: azure-openai-key
+      key: AZURE_OPENAI_KEY
+    - objectName: azure-openai-endpoint
+      key: AZURE_OPENAI_ENDPOINT
+    - objectName: azure-openai-deployment
+      key: AZURE_OPENAI_DEPLOYMENT
+    - objectName: jwt-secret
+      key: JWT_SECRET
   parameters:
     usePodIdentity: "false"
     useVMManagedIdentity: "true"
@@ -25,6 +33,22 @@ spec:
           objectVersion: ""
         - |
           objectName: api-key
+          objectType: secret
+          objectVersion: ""
+        - |
+          objectName: azure-openai-key
+          objectType: secret
+          objectVersion: ""
+        - |
+          objectName: azure-openai-endpoint
+          objectType: secret
+          objectVersion: ""
+        - |
+          objectName: azure-openai-deployment
+          objectType: secret
+          objectVersion: ""
+        - |
+          objectName: jwt-secret
           objectType: secret
           objectVersion: ""
     tenantId: "ea9b7092-a1dd-46f1-827f-680a29e04e85"
