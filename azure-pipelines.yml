@@ -2,6 +2,7 @@ trigger:
   branches:
     include:
       - main
+      - dev
   paths:
     exclude:
       - README.md
@@ -10,7 +11,7 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  azureSubscription: 'azure-service-connection' # You will create this in Azure DevOps
+  azureSubscription: 'azure-service-connection'
   acrName: 'fastapiacreastus'
   aksCluster: 'fastapi-aks-eastus2'
   resourceGroup: 'fastapi-rg-eastus'
@@ -32,33 +33,70 @@ stages:
         scriptLocation: 'inlineScript'
         inlineScript: |
           az acr login --name $(acrName)
+          
+          # Build and push API (Backend)
           docker build -t $(acrName).azurecr.io/$(imageRepository):$(tag) .
           docker push $(acrName).azurecr.io/$(imageRepository):$(tag)
-          
-          # Also tag and push as latest
           docker tag $(acrName).azurecr.io/$(imageRepository):$(tag) $(acrName).azurecr.io/$(imageRepository):latest
           docker push $(acrName).azurecr.io/$(imageRepository):latest
 
-- stage: Deploy
-  displayName: 'Deploy to AKS'
+          # Build and push Frontend
+          docker build -t $(acrName).azurecr.io/task-frontend:$(tag) ./frontend
+          docker push $(acrName).azurecr.io/task-frontend:$(tag)
+          docker tag $(acrName).azurecr.io/task-frontend:$(tag) $(acrName).azurecr.io/task-frontend:latest
+          docker push $(acrName).azurecr.io/task-frontend:latest
+
+- stage: DeployDEV
+  displayName: 'Deploy to DEV Environment'
   dependsOn: Build
-  condition: succeeded()
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/dev'))
   jobs:
-  - job: Deploy
-    displayName: 'Deploy Job'
+  - job: DeployDEV
+    displayName: 'Deploy to DEV Namespace'
     steps:
     - task: AzureCLI@2
-      displayName: 'Deploy K8s Manifests'
+      displayName: 'Deploy K8s Manifests to DEV'
       inputs:
         azureSubscription: $(azureSubscription)
         scriptType: 'bash'
         scriptLocation: 'inlineScript'
         inlineScript: |
           az aks get-credentials --resource-group $(resourceGroup) --name $(aksCluster) --overwrite-existing
-          
-          # Apply manifests
-          kubectl apply -f k8s/postgres.yaml
-          kubectl apply -f k8s/fastapi.yaml
-          
-          # Force deployment restart to pull new image
-          kubectl rollout restart deployment fastapi-deployment
+          sed -i "s/DNS_ENV/dev/g" k8s/fastapi.yaml
+          sed -i "s/INGRESS_ENV/dev/g" k8s/ingress.yaml
+          sed -i "s/INGRESS_ENV/dev/g" k8s/frontend.yaml
+          kubectl apply -f k8s/akv-provider.yaml -n dev
+          kubectl apply -f k8s/postgres.yaml -n dev
+          kubectl apply -f k8s/fastapi.yaml -n dev
+          kubectl apply -f k8s/frontend.yaml -n dev
+          kubectl apply -f k8s/ingress.yaml -n dev
+          kubectl rollout restart deployment fastapi-deployment -n dev
+          kubectl rollout restart deployment frontend-deployment -n dev
+
+- stage: DeployUAT
+  displayName: 'Deploy to UAT Environment'
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - job: DeployUAT
+    displayName: 'Deploy to UAT Namespace'
+    steps:
+    - task: AzureCLI@2
+      displayName: 'Deploy K8s Manifests to UAT'
+      inputs:
+        azureSubscription: $(azureSubscription)
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          az aks get-credentials --resource-group $(resourceGroup) --name $(aksCluster) --overwrite-existing
+          sed -i "s/DNS_ENV/uat/g" k8s/fastapi.yaml
+          sed -i "s/INGRESS_ENV/uat/g" k8s/ingress.yaml
+          sed -i "s/INGRESS_ENV/uat/g" k8s/frontend.yaml
+          kubectl apply -f k8s/akv-provider.yaml -n uat
+          kubectl apply -f k8s/postgres.yaml -n uat
+          kubectl apply -f k8s/fastapi.yaml -n uat
+          kubectl apply -f k8s/frontend.yaml -n uat
+          kubectl apply -f k8s/ingress.yaml -n uat
+          kubectl rollout restart deployment fastapi-deployment -n uat
+          kubectl rollout restart deployment frontend-deployment -n uat
+
