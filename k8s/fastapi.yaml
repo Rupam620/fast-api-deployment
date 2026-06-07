@@ -27,6 +27,26 @@ spec:
                 secretKeyRef:
                   name: db-secret
                   key: API_KEY
+            - name: AZURE_OPENAI_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: AZURE_OPENAI_KEY
+            - name: AZURE_OPENAI_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: AZURE_OPENAI_ENDPOINT
+            - name: AZURE_OPENAI_DEPLOYMENT
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: AZURE_OPENAI_DEPLOYMENT
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: JWT_SECRET
           ports:
             - containerPort: 8000
           volumeMounts:
