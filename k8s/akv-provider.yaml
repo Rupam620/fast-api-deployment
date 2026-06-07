@@ -12,9 +12,9 @@ spec:
       key: DATABASE_URL
     - objectName: api-key
       key: API_KEY
-    - objectName: azure-openai-key
+    - objectName: azure-openai-keys
       key: AZURE_OPENAI_KEY
-    - objectName: azure-openai-endpoint
+    - objectName: azure-openai-endpoints
       key: AZURE_OPENAI_ENDPOINT
     - objectName: azure-openai-deployment
       key: AZURE_OPENAI_DEPLOYMENT
@@ -36,11 +36,11 @@ spec:
           objectType: secret
           objectVersion: ""
         - |
-          objectName: azure-openai-key
+          objectName: azure-openai-keys
           objectType: secret
           objectVersion: ""
         - |
-          objectName: azure-openai-endpoint
+          objectName: azure-openai-endpoints
           objectType: secret
           objectVersion: ""
         - |
