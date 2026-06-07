@@ -25,7 +25,16 @@ from database import SessionLocal, engine
 # Create the database tables automatically
 models.Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Task Management API")
+# Determine the root path dynamically if running inside Kubernetes behind Ingress prefix
+root_path = ""
+namespace_file = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
+if os.path.exists(namespace_file):
+    with open(namespace_file, "r") as f:
+        namespace = f.read().strip()
+        if namespace in ["dev", "uat"]:
+            root_path = f"/{namespace}"
+
+app = FastAPI(title="Task Management API", root_path=root_path)
 
 # FastAPI কে Application Insights এর সাথে কানেক্ট করে দেওয়া
 FastAPIInstrumentor.instrument_app(app)
