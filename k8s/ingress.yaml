@@ -4,9 +4,8 @@ metadata:
   name: fastapi-ingress
   namespace: INGRESS_ENV # Will be replaced by the pipeline
   annotations:
-    # This annotation tells NGINX to rewrite the URL path (removes /dev or /uat before hitting FastAPI)
-    nginx.ingress.kubernetes.io/rewrite-target: /$2
-    # Enable cert-manager to secure this ingress using Let's Encrypt
+    # Rewrite rule using capture groups to preserve the matched API route
+    nginx.ingress.kubernetes.io/rewrite-target: /$1$2$3
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
@@ -19,10 +18,38 @@ spec:
     - host: rupam-fastapi-ingress.eastus.cloudapp.azure.com
       http:
         paths:
-          - path: /INGRESS_ENV(/|$)(.*) # e.g. /dev/info goes to /info
+          - path: /INGRESS_ENV/(register|login|chat|tasks|info|docs|openapi.json)(/|$)(.*)
             pathType: ImplementationSpecific
             backend:
               service:
-                name: fastapi-service # The name of our FastAPI service
+                name: fastapi-service
                 port:
-                  number: 8000        # The port our FastAPI service is listening on
+                  number: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frontend-ingress
+  namespace: INGRESS_ENV # Will be replaced by the pipeline
+  annotations:
+    # Rewrite rule to strip the namespace prefix (/dev or /uat) for frontend assets
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - rupam-fastapi-ingress.eastus.cloudapp.azure.com
+      secretName: fastapi-INGRESS_ENV-tls-secret
+  rules:
+    - host: rupam-fastapi-ingress.eastus.cloudapp.azure.com
+      http:
+        paths:
+          - path: /INGRESS_ENV(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 80
