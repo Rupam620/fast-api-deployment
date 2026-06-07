@@ -6,10 +6,18 @@ metadata:
   annotations:
     # This annotation tells NGINX to rewrite the URL path (removes /dev or /uat before hitting FastAPI)
     nginx.ingress.kubernetes.io/rewrite-target: /$2
+    # Enable cert-manager to secure this ingress using Let's Encrypt
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
   ingressClassName: nginx
+  tls:
+    - hosts:
+        - rupam-fastapi-ingress.eastus.cloudapp.azure.com
+      secretName: fastapi-INGRESS_ENV-tls-secret
   rules:
-    - http:
+    - host: rupam-fastapi-ingress.eastus.cloudapp.azure.com
+      http:
         paths:
           - path: /INGRESS_ENV(/|$)(.*) # e.g. /dev/info goes to /info
             pathType: ImplementationSpecific
