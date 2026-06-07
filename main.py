@@ -34,7 +34,18 @@ if os.path.exists(namespace_file):
         if namespace in ["dev", "uat"]:
             root_path = f"/{namespace}"
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI(title="Task Management API", root_path=root_path)
+
+# Enable CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # FastAPI কে Application Insights এর সাথে কানেক্ট করে দেওয়া
 FastAPIInstrumentor.instrument_app(app)
