@@ -54,3 +54,65 @@ NGINX বা Database এর মতো বড় টুলস ম্যানেজ
 |--------|-------------------|-------------------|
 | `az aks get-credentials --resource-group <rg> --name <cluster>` | নতুন ল্যাপটপ বা নতুন দিন শুরু করার সময় | আপনার টার্মিনাল বা ল্যাপটপের সাথে Azure ক্লাস্টারের কানেকশন তৈরি করার জন্য (যাতে `kubectl` কাজ করে)। |
 | `az aks scale --resource-group <rg> --name <cluster> --node-count 2` | যখন "Pending" এরর দেয় (CPU ফুল) | ক্লাস্টারে নতুন ভার্চুয়াল মেশিন (VM/Node) যোগ করার জন্য যাতে আরও বেশি কন্টেইনার রান করা যায়। |
+
+---
+
+## 🔒 ৬. HTTPS (SSL/TLS) Setup using Cert-Manager
+পাবলিক ডোমেইন বা Azure FQDN-এ SSL সিকিউরিটি (HTTPS lock icon) চালু করার ধাপসমূহ:
+
+### ১. Cert-Manager ইনস্টল করা (Helm)
+টার্মিনালে এই কমান্ডগুলো রান করে ক্লাস্টারে `cert-manager` যুক্ত করা হয়েছে:
+```bash
+helm repo add jetstack https://charts.jetstack.io
+helm repo update
+helm install cert-manager jetstack/cert-manager --namespace cert-manager --create-namespace --set installCRDs=true
+```
+
+### ২. ClusterIssuer তৈরি করা (`k8s/cluster-issuer.yaml`)
+Let's Encrypt থেকে ফ্রি সার্টিফিকেট পাওয়ার জন্য এই কনফিগারেশন তৈরি করা হয়েছে:
+```yaml
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: protrader52522@gmail.com
+    privateKeySecretRef:
+      name: letsencrypt-prod
+    solvers:
+    - http01:
+        ingress:
+          ingressClassName: nginx
+```
+ক্লাস্টারে অ্যাপ্লাই করার কমান্ড:
+```bash
+kubectl apply -f k8s/cluster-issuer.yaml
+```
+
+### ৩. Ingress ফাইলে TLS অ্যানোটেশন ও কনফিগারেশন যোগ করা (`k8s/ingress.yaml`)
+ইনগ্রেস ম্যানিফেস্টে নিচের ব্লকগুলো যুক্ত করা হয়েছে:
+* **Annotations:**
+  ```yaml
+  cert-manager.io/cluster-issuer: letsencrypt-prod
+  nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  ```
+* **TLS Block:**
+  ```yaml
+  spec:
+    tls:
+      - hosts:
+          - <your-dns-name>
+        secretName: fastapi-dev-tls-secret
+  ```
+
+### ৪. ভেরিফিকেশন কমান্ড
+সার্টিফিকেট সঠিকভাবে ইস্যু হয়েছে কি না তা চেক করার কমান্ড:
+```bash
+# সার্টিফিকেট রিকোয়েস্ট চেক করা (READY = True হতে হবে)
+kubectl get certificate -n dev
+
+# ইস্যু হওয়ার প্রসেস/এরর ডিটেইলস দেখা
+kubectl describe certificate fastapi-dev-tls-secret -n dev
+```
