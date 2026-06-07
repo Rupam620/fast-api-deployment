@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  namespace: INGRESS_ENV # Will be replaced by the pipeline
+spec:
+  replicas: 2 # 2 replicas for load balancing and high availability!
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: fastapiacreastus.azurecr.io/task-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: INGRESS_ENV # Will be replaced by the pipeline
+spec:
+  type: ClusterIP # Exposed internally only, Nginx Ingress faces the internet
+  selector:
+    app: frontend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
