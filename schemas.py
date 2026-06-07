@@ -18,3 +18,29 @@ class Task(TaskBase):
     class Config:
         # Tells Pydantic to read data even if it is not a dict, but an ORM model
         from_attributes = True
+
+# User Schemas
+class UserCreate(BaseModel):
+    username: str
+    password: str
+
+class UserResponse(BaseModel):
+    id: int
+    username: str
+
+    class Config:
+        from_attributes = True
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class TokenData(BaseModel):
+    username: Optional[str] = None
+
+# Chat Schemas
+class ChatRequest(BaseModel):
+    prompt: str
+
+class ChatResponse(BaseModel):
+    response: str
